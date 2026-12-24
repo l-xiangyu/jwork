@@ -1,0 +1,86 @@
+/* 话题消息入场动画 — 1:1 对齐 magic-web tailwind.config.js keyframes */
+
+.message-entry-wrapper {
+  width: 100%;
+  transform: translateZ(0);
+}
+
+.topic-message-enter-subtle {
+  animation: topic-message-enter-subtle 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.topic-message-enter-default {
+  animation: topic-message-enter-default 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.topic-message-enter-emphasis {
+  animation: topic-message-enter-emphasis 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topic-message-enter-subtle,
+  .topic-message-enter-default,
+  .topic-message-enter-emphasis {
+    animation: none !important;
+  }
+}
+
+@keyframes topic-message-enter-subtle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  35% {
+    opacity: 0.38;
+    transform: translate3d(0, 5px, 0) scale(0.996);
+  }
+  65% {
+    opacity: 0.82;
+    transform: translate3d(0, -1px, 0) scale(1.001);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes topic-message-enter-default {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  40% {
+    opacity: 0.4;
+    transform: translate3d(0, 7px, 0) scale(0.992);
+  }
+  70% {
+    opacity: 0.84;
+    transform: translate3d(0, -1.5px, 0) scale(1.002);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes topic-message-enter-emphasis {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  42% {
+    opacity: 0.36;
+    transform: translate3d(0, 9px, 0) scale(0.99);
+  }
+  72% {
+    opacity: 0.82;
+    transform: translate3d(0, -2px, 0) scale(1.003);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}

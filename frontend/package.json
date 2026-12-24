@@ -1,0 +1,38 @@
+{
+  "name": "jai-frontend",
+  "version": "1.0.0",
+  "description": "JAI Agent - 前端",
+  "scripts": {
+    "dev": "vue-cli-service serve --port 8001",
+    "build": "vue-cli-service build && mkdir -p ../frontend && cp -r dist/* ../frontend/",
+    "lint": "eslint --ext .js,.vue src"
+  },
+  "dependencies": {
+    "@tiptap/extension-image": "^3.27.1",
+    "@tiptap/extension-link": "^3.27.1",
+    "@tiptap/extension-mention": "^3.27.1",
+    "@tiptap/extension-placeholder": "^3.27.1",
+    "@tiptap/extension-table": "^3.27.1",
+    "@tiptap/extension-text-align": "^3.27.1",
+    "@tiptap/extension-underline": "^3.27.1",
+    "@tiptap/pm": "^3.27.1",
+    "@tiptap/starter-kit": "^3.27.1",
+    "@tiptap/suggestion": "^3.27.1",
+    "@tiptap/vue-2": "^3.27.1",
+    "@vue/composition-api": "^1.7.2",
+    "axios": "^0.18.1",
+    "core-js": "^2.6.12",
+    "dexie": "^3.2.4",
+    "element-ui": "^2.15.14",
+    "highlight.js": "^11.9.0",
+    "marked": "^4.3.0",
+    "vue": "2.6.14",
+    "vue-router": "^3.1.6",
+    "vuex": "3.1.0"
+  },
+  "devDependencies": {
+    "@vue/cli-plugin-babel": "3.5.3",
+    "@vue/cli-service": "3.5.3",
+    "vue-template-compiler": "2.6.14"
+  }
+}

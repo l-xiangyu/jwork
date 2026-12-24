@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 员工 Agent 配置表 ai_agent_config 的 SQL 映射 -->
+<mapper namespace="com.anxin.employee.mapper.AiAgentConfigMapper">
+
+    <!-- 实体与表字段映射 -->
+    <resultMap id="AiAgentConfigResult" type="com.anxin.employee.domain.AiAgentConfig">
+        <id property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="source" column="source"/>
+        <result property="tools" column="tools"/>
+        <result property="skills" column="skills"/>
+        <result property="workspaceSkillsAll" column="workspace_skills_all"/>
+        <result property="role" column="role"/>
+        <result property="baseInstructions" column="base_instructions"/>
+        <result property="promptSegmentsCode" column="prompt_segments_code"/>
+        <result property="mcpEnabled" column="mcp_enabled"/>
+        <result property="mcpServerAllowlist" column="mcp_server_allowlist"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 通用查询列片段，供多处 include -->
+    <sql id="selectConfigColumns">
+        id, code, name, source, tools, skills, workspace_skills_all,
+        role, base_instructions, prompt_segments_code, mcp_enabled, mcp_server_allowlist, status,
+        create_by, create_time, update_by, update_time, del_flag
+    </sql>
+
+    <!-- 按 code 查活跃配置，供 AgentLoader 运行时加载 -->
+    <select id="selectActiveByCode" resultMap="AiAgentConfigResult">
+        SELECT <include refid="selectConfigColumns"/>
+        FROM ai_agent_config
+        WHERE code = #{code}
+          AND del_flag = '0'
+          AND status = 'active'
+        LIMIT 1
+    </select>
+
+    <!-- 按 code 查配置（管理场景，不限 status） -->
+    <select id="selectByCode" resultMap="AiAgentConfigResult">
+        SELECT <include refid="selectConfigColumns"/>
+        FROM ai_agent_config
+        WHERE code = #{code}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 查所有活跃 Agent code -->
+    <select id="selectActiveCodes" resultType="string">
+        SELECT code
+        FROM ai_agent_config
+        WHERE del_flag = '0'
+          AND status = 'active'
+        ORDER BY code
+    </select>
+
+    <!-- 查启用员工简要信息，供大模型路由选人 -->
+    <select id="selectActiveAgents" resultMap="AiAgentConfigResult">
+        SELECT <include refid="selectConfigColumns"/>
+        FROM ai_agent_config
+        WHERE del_flag = '0'
+          AND status = 'active'
+        ORDER BY code
+    </select>
+
+    <!-- 统计活跃 Agent 数量 -->
+    <select id="countActive" resultType="int">
+        SELECT COUNT(*)
+        FROM ai_agent_config
+        WHERE del_flag = '0'
+          AND status = 'active'
+    </select>
+
+    <!-- 仅取 tools JSON，用于新建员工时继承默认工具集 -->
+    <select id="selectToolsByCode" resultType="string">
+        SELECT tools
+        FROM ai_agent_config
+        WHERE code = #{code}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 插入新 Agent 配置 -->
+    <insert id="insert">
+        INSERT INTO ai_agent_config (
+            id, code, name, source, tools, skills, workspace_skills_all,
+            role, base_instructions, prompt_segments_code, mcp_enabled, mcp_server_allowlist, status,
+            create_by, create_time, update_by, update_time, del_flag
+        ) VALUES (
+            #{id}, #{code}, #{name}, #{source}, #{tools}, #{skills}, #{workspaceSkillsAll},
+            #{role}, #{baseInstructions}, #{promptSegmentsCode},
+            COALESCE(#{mcpEnabled}, 0), #{mcpServerAllowlist}, #{status},
+            #{createBy}, NOW(), #{updateBy}, NOW(), '0'
+        )
+    </insert>
+
+    <!-- 按 code 更新可编辑字段（不含 code 本身） -->
+    <update id="updateByCode">
+        UPDATE ai_agent_config
+        SET name = #{name},
+            tools = #{tools},
+            skills = #{skills},
+            workspace_skills_all = #{workspaceSkillsAll},
+            role = #{role},
+            base_instructions = #{baseInstructions},
+            prompt_segments_code = #{promptSegmentsCode},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE code = #{code}
+          AND del_flag = '0'
+    </update>
+
+    <!-- 仅更新 status（发布/下架快捷操作） -->
+    <update id="updateStatusByCode">
+        UPDATE ai_agent_config
+        SET status = #{status},
+            update_time = NOW()
+        WHERE code = #{code}
+          AND del_flag = '0'
+    </update>
+
+    <!-- 逻辑删除：del_flag 置 1 -->
+    <update id="logicalDeleteByCode">
+        UPDATE ai_agent_config
+        SET del_flag = '1',
+            update_time = NOW()
+        WHERE code = #{code}
+          AND del_flag = '0'
+    </update>
+
+    <!-- 内置员工管理列表：仅 ai_agent_publish.publisher=system 的市场内置员工 -->
+    <select id="selectSystemAgents" resultType="com.anxin.employee.domain.vo.AgentAdminItemVO">
+        SELECT
+            p.agent_code AS agentCode,
+            COALESCE(p.agent_name, c.name) AS agentName,
+            COALESCE(p.version, '1.0.0') AS version,
+            COALESCE(p.description, '') AS description,
+            p.status AS status,
+            p.publisher AS publisher,
+            DATE_FORMAT(COALESCE(p.update_time, c.update_time), '%Y-%m-%d %H:%i:%s') AS updatedAt
+        FROM ai_agent_publish p
+        INNER JOIN ai_agent_config c
+            ON p.agent_code = c.code AND c.del_flag = '0'
+        WHERE p.del_flag = '0'
+          AND p.publisher = 'system'
+        <if test="status != null and status != ''">
+            AND p.status = #{status}
+        </if>
+        ORDER BY p.create_time ASC, p.agent_code ASC
+    </select>
+
+    <!-- 自定义员工列表 SQL 片段：publish 内联 config -->
+    <sql id="customEmployeeSelect">
+        SELECT
+            p.id AS id,
+            p.agent_code AS agentCode,
+            COALESCE(c.name, p.agent_name) AS name,
+            c.role AS role,
+            c.base_instructions AS description,
+            COALESCE(p.version, '1.0.0') AS version,
+            COALESCE(c.skills, '[]') AS skills,
+            p.status AS status,
+            p.publisher AS publisher
+        FROM ai_agent_publish p
+        INNER JOIN ai_agent_config c
+            ON p.agent_code = c.code AND c.del_flag = '0'
+        WHERE p.del_flag = '0'
+          AND p.publisher = 'custom'
+    </sql>
+
+    <!-- 当前用户创建的自定义员工（我创建的）；兼容历史 create_by='user' -->
+    <select id="selectCustomEmployees" resultType="com.anxin.employee.domain.dto.EmployeeMarketRow">
+        <include refid="customEmployeeSelect"/>
+          AND (
+            c.create_by = #{createBy}
+            OR (#{createBy} = '1' AND c.create_by = 'user')
+          )
+        ORDER BY p.create_time DESC
+    </select>
+
+    <!-- 员工市场：仅内置且已发布（首页市场） -->
+    <select id="selectMarketplaceItems" resultType="com.anxin.employee.domain.dto.EmployeeMarketRow">
+        SELECT
+            p.id AS id,
+            p.agent_code AS agentCode,
+            COALESCE(p.agent_name, c.name) AS name,
+            COALESCE(p.agent_name, c.name) AS icon,
+            COALESCE(p.description, '自定义员工') AS itemDesc,
+            COALESCE(c.skills, '[]') AS skills,
+            p.status AS status,
+            p.publisher AS publisher
+        FROM ai_agent_publish p
+        INNER JOIN ai_agent_config c
+            ON p.agent_code = c.code AND c.del_flag = '0'
+        WHERE p.del_flag = '0'
+          AND p.publisher = 'system'
+          AND p.status = 'published'
+          AND c.status = 'active'
+        ORDER BY p.create_time DESC
+    </select>
+
+    <!-- 当前用户已发布的自定义员工（我雇佣的-自定义部分）；兼容历史 create_by='user' -->
+    <select id="selectPublishedCustomByCreator" resultType="com.anxin.employee.domain.dto.EmployeeMarketRow">
+        <include refid="customEmployeeSelect"/>
+          AND (
+            c.create_by = #{createBy}
+            OR (#{createBy} = '1' AND c.create_by = 'user')
+          )
+          AND p.status = 'published'
+          AND c.status = 'active'
+        ORDER BY p.create_time DESC
+    </select>
+
+</mapper>

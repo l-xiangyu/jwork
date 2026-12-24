@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anxin.message.mapper.AiChatProjectMessageMapper">
+
+    <resultMap id="AiChatProjectMessageResult" type="com.anxin.message.domain.AiChatProjectMessage">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="seq" column="seq"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="reasoningContent" column="reasoning_content"/>
+        <result property="status" column="status"/>
+        <result property="turnId" column="turn_id"/>
+        <result property="payload" column="payload"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectColumns">
+        id, project_id, seq, role, content, reasoning_content, status, turn_id, payload,
+        create_by, create_time, update_by, update_time, del_flag
+    </sql>
+
+    <select id="selectById" resultMap="AiChatProjectMessageResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project_message
+        WHERE id = #{id}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectByProjectAndId" resultMap="AiChatProjectMessageResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project_message
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectMaxSeq" resultType="java.lang.Long">
+        SELECT MAX(seq)
+        FROM ai_chat_project_message
+        WHERE project_id = #{projectId}
+    </select>
+
+    <select id="selectPageByProject" resultMap="AiChatProjectMessageResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project_message
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+        <if test="cursorSeq != null and orderAsc">
+            AND seq &gt; #{cursorSeq}
+        </if>
+        <if test="cursorSeq != null and !orderAsc">
+            AND seq &lt; #{cursorSeq}
+        </if>
+        <choose>
+            <when test="orderAsc">
+                ORDER BY seq ASC
+            </when>
+            <otherwise>
+                ORDER BY seq DESC
+            </otherwise>
+        </choose>
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectAllByProject" resultMap="AiChatProjectMessageResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project_message
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+        ORDER BY seq ASC
+    </select>
+
+    <select id="selectFromSeq" resultMap="AiChatProjectMessageResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project_message
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+          AND seq &gt;= #{fromSeq}
+        ORDER BY seq ASC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO ai_chat_project_message (
+            id, project_id, seq, role, content, reasoning_content, status, turn_id, payload,
+            create_by, create_time, update_by, update_time, del_flag
+        ) VALUES (
+            #{id}, #{projectId}, #{seq}, #{role}, #{content}, #{reasoningContent}, #{status}, #{turnId}, #{payload},
+            #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag}
+        )
+    </insert>
+
+    <update id="updateById">
+        UPDATE ai_chat_project_message
+        SET role = #{role},
+            content = #{content},
+            reasoning_content = #{reasoningContent},
+            status = #{status},
+            turn_id = #{turnId},
+            payload = #{payload},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="updateStatusById">
+        UPDATE ai_chat_project_message
+        SET status = #{status},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="softDeleteByProjectId">
+        UPDATE ai_chat_project_message
+        SET del_flag = '1',
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+    </update>
+
+    <update id="restoreByProjectId">
+        UPDATE ai_chat_project_message
+        SET del_flag = '0',
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE project_id = #{projectId}
+          AND del_flag = '1'
+    </update>
+
+    <delete id="hardDeleteByProjectId">
+        DELETE FROM ai_chat_project_message
+        WHERE project_id = #{projectId}
+    </delete>
+</mapper>

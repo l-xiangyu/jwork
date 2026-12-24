@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Prompt 片段表 ai_prompt_segment 的 SQL 映射 -->
+<mapper namespace="com.anxin.employee.mapper.AiPromptSegmentMapper">
+
+    <!-- 实体与表字段映射 -->
+    <resultMap id="AiPromptSegmentResult" type="com.anxin.employee.domain.AiPromptSegment">
+        <id property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="content" column="content"/>
+        <result property="remark" column="remark"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <!-- 按 code 列表批量查询，供 AgentLoader 组装 systemPrompt -->
+    <select id="selectByCodes" resultMap="AiPromptSegmentResult">
+        SELECT id, code, content, remark, del_flag
+        FROM ai_prompt_segment
+        WHERE del_flag = '0'
+        AND code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </select>
+
+</mapper>

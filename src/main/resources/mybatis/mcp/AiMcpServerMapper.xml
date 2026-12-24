@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- MCP 服务器配置表 ai_mcp_server -->
+<mapper namespace="com.anxin.mcp.mapper.AiMcpServerMapper">
+
+    <resultMap id="AiMcpServerResult" type="com.anxin.mcp.domain.AiMcpServer">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="source" column="source"/>
+        <result property="type" column="type"/>
+        <result property="url" column="url"/>
+        <result property="command" column="command"/>
+        <result property="args" column="args"/>
+        <result property="env" column="env"/>
+        <result property="headers" column="headers"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectColumns">
+        id, name, source, type, url, command, args, env, headers, enabled,
+        create_by, create_time, update_by, update_time, del_flag
+    </sql>
+
+    <!-- 内置全部 + 当前用户自建 -->
+    <select id="selectVisible" resultMap="AiMcpServerResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_mcp_server
+        WHERE del_flag = '0'
+          AND (
+            source = 'system'
+            OR (source = 'user' AND create_by = #{userId})
+          )
+        ORDER BY source ASC, name ASC
+    </select>
+
+    <select id="selectActiveByNameSourceOwner" resultMap="AiMcpServerResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_mcp_server
+        WHERE name = #{name}
+          AND source = #{source}
+          AND create_by = #{createBy}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveByNameAndSource" resultMap="AiMcpServerResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_mcp_server
+        WHERE name = #{name}
+          AND source = #{source}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 优先用户自建，其次内置（ORDER BY source DESC: user > system） -->
+    <select id="selectVisibleByName" resultMap="AiMcpServerResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_mcp_server
+        WHERE del_flag = '0'
+          AND name = #{name}
+          AND (
+            source = 'system'
+            OR (source = 'user' AND create_by = #{userId})
+          )
+        ORDER BY CASE WHEN source = 'user' THEN 0 ELSE 1 END
+        LIMIT 1
+    </select>
+
+    <insert id="insert">
+        INSERT INTO ai_mcp_server (
+            id, name, source, type, url, command, args, env, headers, enabled,
+            create_by, create_time, update_by, update_time, del_flag
+        ) VALUES (
+            #{id}, #{name}, #{source}, #{type}, #{url}, #{command}, #{args}, #{env}, #{headers}, #{enabled},
+            #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag}
+        )
+    </insert>
+
+    <update id="updateById">
+        UPDATE ai_mcp_server
+        SET type = #{type},
+            url = #{url},
+            command = #{command},
+            args = #{args},
+            env = #{env},
+            headers = #{headers},
+            enabled = #{enabled},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="softDeleteById">
+        UPDATE ai_mcp_server
+        SET del_flag = '1',
+            update_by = #{updateBy},
+            update_time = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="renameDeletedConflict">
+        UPDATE ai_mcp_server
+        SET name = #{newName}
+        WHERE name = #{name}
+          AND source = #{source}
+          AND create_by = #{createBy}
+          AND del_flag = '1'
+    </update>
+</mapper>

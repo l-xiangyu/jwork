@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anxin.agent.engine.mapper.AiAuditLogMapper">
+
+    <resultMap id="AiAuditLogResult" type="com.anxin.agent.engine.domain.AiAuditLog">
+        <id property="id" column="id"/>
+        <result property="action" column="action"/>
+        <result property="operator" column="operator"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId" column="target_id"/>
+        <result property="detail" column="detail"/>
+        <result property="ipAddress" column="ip_address"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.anxin.agent.engine.domain.AiAuditLog">
+        INSERT INTO ai_audit_log (action, operator, target_type, target_id, detail, ip_address, status)
+        VALUES (#{action}, #{operator}, #{targetType}, #{targetId}, #{detail}, #{ipAddress}, #{status})
+    </insert>
+
+    <select id="selectPage" resultMap="AiAuditLogResult">
+        SELECT id, action, operator, target_type, target_id, detail, ip_address, status, created_at
+        FROM ai_audit_log
+        <where>
+            <if test="action != null and action != ''">
+                AND action = #{action}
+            </if>
+            <if test="targetType != null and targetType != ''">
+                AND target_type = #{targetType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+</mapper>

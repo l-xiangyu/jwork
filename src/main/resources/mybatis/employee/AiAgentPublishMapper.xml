@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 员工发布表 ai_agent_publish 的 SQL 映射 -->
+<mapper namespace="com.anxin.employee.mapper.AiAgentPublishMapper">
+
+    <!-- 实体与表字段映射 -->
+    <resultMap id="AiAgentPublishResult" type="com.anxin.employee.domain.AiAgentPublish">
+        <id property="id" column="id"/>
+        <result property="agentCode" column="agent_code"/>
+        <result property="agentName" column="agent_name"/>
+        <result property="version" column="version"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="publisher" column="publisher"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 按 agentCode 查单条发布记录 -->
+    <select id="selectByAgentCode" resultMap="AiAgentPublishResult">
+        SELECT id, agent_code, agent_name, version, description, status, publisher,
+               create_by, create_time, update_by, update_time, del_flag
+        FROM ai_agent_publish
+        WHERE agent_code = #{agentCode}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 按主键查发布记录（删除/更新时通过 id 定位） -->
+    <select id="selectById" resultMap="AiAgentPublishResult">
+        SELECT id, agent_code, agent_name, version, description, status, publisher,
+               create_by, create_time, update_by, update_time, del_flag
+        FROM ai_agent_publish
+        WHERE id = #{id}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 仅查 status 字段 -->
+    <select id="selectStatusByAgentCode" resultType="string">
+        SELECT status
+        FROM ai_agent_publish
+        WHERE agent_code = #{agentCode}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 插入发布记录 -->
+    <insert id="insert">
+        INSERT INTO ai_agent_publish (
+            id, agent_code, agent_name, version, description, status, publisher,
+            create_by, create_time, update_by, update_time, del_flag
+        ) VALUES (
+            #{id}, #{agentCode}, #{agentName}, #{version}, #{description}, #{status}, #{publisher},
+            #{createBy}, NOW(), #{updateBy}, NOW(), '0'
+        )
+    </insert>
+
+    <!-- 按 agentCode 更新展示信息 -->
+    <update id="updateByAgentCode">
+        UPDATE ai_agent_publish
+        SET agent_name = #{agentName},
+            version = #{version},
+            description = #{description},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE agent_code = #{agentCode}
+          AND del_flag = '0'
+    </update>
+
+    <!-- 仅更新 status（发布/下架） -->
+    <update id="updateStatusByAgentCode">
+        UPDATE ai_agent_publish
+        SET status = #{status},
+            update_time = NOW()
+        WHERE agent_code = #{agentCode}
+          AND del_flag = '0'
+    </update>
+
+    <!-- 按 agentCode 逻辑删除 -->
+    <update id="logicalDeleteByAgentCode">
+        UPDATE ai_agent_publish
+        SET del_flag = '1',
+            update_time = NOW()
+        WHERE agent_code = #{agentCode}
+          AND del_flag = '0'
+    </update>
+
+    <!-- 按主键逻辑删除 -->
+    <update id="logicalDeleteById">
+        UPDATE ai_agent_publish
+        SET del_flag = '1',
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+</mapper>

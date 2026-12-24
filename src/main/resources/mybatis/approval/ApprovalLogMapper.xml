@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 审批日志表 ai_approval_log：终态落库 + 历史查询 -->
+<mapper namespace="com.anxin.approval.mapper.ApprovalLogMapper">
+
+    <!-- 列 ↔ 实体字段映射（下划线 → 驼峰） -->
+    <resultMap id="ApprovalLogResult" type="com.anxin.approval.domain.ApprovalLog">
+        <id property="id" column="id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="toolName" column="tool_name"/>
+        <result property="toolArgs" column="tool_args"/>
+        <result property="result" column="result"/>
+        <result property="reason" column="reason"/>
+        <result property="userId" column="user_id"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 插入终态日志；主键回填到 row.id -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_approval_log (request_id, tool_name, tool_args, result, reason, user_id)
+        VALUES (#{requestId}, #{toolName}, #{toolArgs}, #{result}, #{reason}, #{userId})
+    </insert>
+
+    <!-- 超管：全用户最近 N 条历史 -->
+    <select id="selectHistory" resultMap="ApprovalLogResult">
+        SELECT id, request_id, tool_name, tool_args, result, reason, user_id, created_at
+        FROM ai_approval_log
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 普通用户：仅自己的历史 -->
+    <select id="selectHistoryByUser" resultMap="ApprovalLogResult">
+        SELECT id, request_id, tool_name, tool_args, result, reason, user_id, created_at
+        FROM ai_approval_log
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

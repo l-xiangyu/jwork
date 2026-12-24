@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anxin.auth.mapper.SysUserMapper">
+
+    <resultMap id="SysUserResult" type="com.anxin.auth.domain.SysUser">
+        <id property="id" column="id"/>
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="userType" column="user_type"/>
+        <result property="email" column="email"/>
+        <result property="phonenumber" column="phonenumber"/>
+        <result property="avatar" column="avatar"/>
+        <result property="password" column="password"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="loginIp" column="login_ip"/>
+        <result property="loginDate" column="login_date"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectColumns">
+        id, user_name, nick_name, user_type, email, phonenumber, avatar, password,
+        status, remark, login_ip, login_date, create_by, create_time, update_by, update_time, del_flag
+    </sql>
+
+    <select id="selectByUserName" resultMap="SysUserResult">
+        SELECT <include refid="selectColumns"/>
+        FROM sys_user
+        WHERE user_name = #{userName}
+          AND del_flag = '0'
+        <!-- 无库唯一键时若极端并发重复，登录取最早一条 -->
+        ORDER BY create_time ASC, id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectByEmail" resultMap="SysUserResult">
+        SELECT <include refid="selectColumns"/>
+        FROM sys_user
+        WHERE email = #{email}
+          AND del_flag = '0'
+        ORDER BY create_time ASC, id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectById" resultMap="SysUserResult">
+        SELECT <include refid="selectColumns"/>
+        FROM sys_user
+        WHERE id = #{id}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 列表不查 password，避免误序列化 -->
+    <select id="selectList" resultMap="SysUserResult">
+        SELECT id, user_name, nick_name, user_type, email, phonenumber, avatar,
+               status, remark, login_ip, login_date, create_by, create_time, update_by, update_time, del_flag
+        FROM sys_user
+        WHERE del_flag = '0'
+        ORDER BY create_time DESC, id ASC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO sys_user (
+            id, user_name, nick_name, user_type, email, phonenumber, avatar, password,
+            status, remark, create_by, create_time, update_by, update_time, del_flag
+        ) VALUES (
+            #{id}, #{userName}, #{nickName}, #{userType}, #{email}, #{phonenumber}, #{avatar}, #{password},
+            #{status}, #{remark}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag}
+        )
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE sys_user
+        SET status = #{status},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="updatePassword">
+        UPDATE sys_user
+        SET password = #{password},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="updateEmail">
+        UPDATE sys_user
+        SET email = #{email},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_user
+        SET del_flag = '1',
+            email = NULL,
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+
+    <update id="updateLoginInfo">
+        UPDATE sys_user
+        SET login_ip = #{loginIp},
+            login_date = #{loginDate},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND del_flag = '0'
+    </update>
+</mapper>

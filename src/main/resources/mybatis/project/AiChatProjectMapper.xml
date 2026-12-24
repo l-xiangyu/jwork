@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anxin.project.mapper.AiChatProjectMapper">
+
+    <resultMap id="AiChatProjectResult" type="com.anxin.project.domain.AiChatProject">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="name" column="name"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectColumns">
+        id, project_id, name, create_by, create_time, update_by, update_time, del_flag
+    </sql>
+
+    <select id="selectByProjectId" resultMap="AiChatProjectResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <!-- 当前用户未删项目；可选 name LIKE；排序与侧栏历史一致；分页交给 PageHelper -->
+    <select id="selectByOwner" resultMap="AiChatProjectResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project
+        WHERE create_by = #{createBy}
+          AND del_flag = '0'
+        <if test="name != null and name != ''">
+            <!-- 只搜标题字段，不搜消息正文 -->
+            AND name LIKE concat('%', #{name}, '%')
+        </if>
+        ORDER BY update_time DESC
+    </select>
+
+    <select id="selectAllActive" resultMap="AiChatProjectResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project
+        WHERE del_flag = '0'
+        <if test="name != null and name != ''">
+            AND name LIKE concat('%', #{name}, '%')
+        </if>
+        ORDER BY update_time DESC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO ai_chat_project (
+            id, project_id, name, create_by, create_time, update_by, update_time, del_flag
+        ) VALUES (
+            #{id}, #{projectId}, #{name}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{delFlag}
+        )
+    </insert>
+
+    <update id="updateNameByProjectId">
+        UPDATE ai_chat_project
+        SET name = #{name},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+    </update>
+
+    <update id="softDeleteByProjectId">
+        UPDATE ai_chat_project
+        SET del_flag = '1',
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+    </update>
+
+    <select id="selectByProjectIdIncludeDeleted" resultMap="AiChatProjectResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project
+        WHERE project_id = #{projectId}
+        LIMIT 1
+    </select>
+
+    <select id="selectDeletedByOwner" resultMap="AiChatProjectResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project
+        WHERE create_by = #{createBy}
+          AND del_flag = '1'
+        ORDER BY update_time DESC
+    </select>
+
+    <select id="selectAllDeleted" resultMap="AiChatProjectResult">
+        SELECT <include refid="selectColumns"/>
+        FROM ai_chat_project
+        WHERE del_flag = '1'
+        ORDER BY update_time DESC
+    </select>
+
+    <update id="restoreByProjectId">
+        UPDATE ai_chat_project
+        SET del_flag = '0',
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE project_id = #{projectId}
+          AND del_flag = '1'
+    </update>
+
+    <delete id="hardDeleteByProjectId">
+        DELETE FROM ai_chat_project
+        WHERE project_id = #{projectId}
+    </delete>
+</mapper>

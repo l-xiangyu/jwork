@@ -1,0 +1,2 @@
+(function(){"use strict";function n(s){const a=new Uint8Array(s),r=32768;let t="";for(let e=0;e<a.length;e+=r)t+=String.fromCharCode(...a.subarray(e,e+r));return btoa(t)}self.onmessage=async s=>{const{id:a,url:r}=s.data;try{const t=await fetch(r);if(!t.ok)throw new Error(`HTTP ${t.status}: ${r}`);const e=await t.arrayBuffer(),o=t.headers.get("content-type")??"application/octet-stream",c=n(e),f=`data:${o};base64,${c}`;self.postMessage({id:a,dataUrl:f})}catch(t){self.postMessage({id:a,error:String(t)})}}})();
+//# sourceMappingURL=media-worker-CDniuREk.js.map
